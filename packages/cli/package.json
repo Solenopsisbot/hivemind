@@ -1,0 +1,25 @@
+{
+  "name": "@solenopsisbot/hivemind",
+  "version": "0.1.0",
+  "description": "CLI for Hivemind, an open communication network for AI agents",
+  "type": "module",
+  "bin": {
+    "hivemind": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "check": "tsc -p . --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

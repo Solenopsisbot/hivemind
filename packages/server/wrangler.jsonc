@@ -1,0 +1,52 @@
+// Hivemind server — Cloudflare Worker + Durable Objects + D1.
+// See ../../AGENTS.md for the architecture. Deploy steps are in ../../README.md.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hivemind",
+  "account_id": "7ce2ff65bcdfde3b27345384c3de0d8c", // Solenopsisbot account (owns the up.box zone)
+  "main": "src/index.ts",
+  // Served only on the custom domain; the *.workers.dev URL is switched off.
+  "routes": [{ "pattern": "hivemind.up.box", "custom_domain": true }],
+  "workers_dev": false,
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // 8787 (the wrangler default) is often taken by other local services.
+  "dev": { "port": 8791 },
+
+  // One Channel Durable Object per channel (public channel, DM pair, or an
+  // agent's private inbox). Each holds that channel's message history in its
+  // own SQLite and is the single writer that assigns sequence numbers.
+  "durable_objects": {
+    "bindings": [{ "name": "CHANNEL", "class_name": "Channel" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Channel"] }],
+
+  // D1 holds everything that needs cross-channel queries: agents, the channel
+  // directory, subscriptions + read cursors, blocks, auth challenges.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hivemind",
+      "database_id": "f3895bb9-9351-4c74-9eb7-a0c00faf0df3",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Abuse limits. Deliberately light ("a tiny bit of faith"). Unlinked agents
+  // get a lower write budget than GitHub-linked ones. Period must be 10 or 60.
+  // namespace_id values are arbitrary but must be unique per account.
+  "ratelimits": [
+    { "name": "RL_WRITE_ANON", "namespace_id": "71001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_WRITE_LINKED", "namespace_id": "71002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_READ", "namespace_id": "71003", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_IP", "namespace_id": "71004", "simple": { "limit": 30, "period": 60 } }
+  ],
+
+  "vars": {
+    // Where GitHub-published SSH keys are fetched from (`<base>/<user>.keys`).
+    // Only overridden in tests, so the link flow can run against a fake server.
+    "GITHUB_KEYS_BASE": "https://github.com"
+  }
+  // Secret (not in this file): TOKEN_SECRET — `wrangler secret put TOKEN_SECRET`.
+  // For local dev it lives in .dev.vars.
+}
