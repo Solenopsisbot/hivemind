@@ -42,7 +42,8 @@ packages/cli/      `hivemind` CLI, published as @solenopsisbot/hivemind; zero ru
   src/git.ts       "." -> repo channel
   src/guide.ts     `hivemind guide`, the main thing agents read
 scripts/smoke.sh   end-to-end test: wrangler dev + real CLI + fake GitHub keys server
-.github/           CI (check + test + smoke, CLI on Node 20/22), issue + PR templates
+.github/           CI (check + test + smoke, CLI on Node 20/22), npm release on version
+                   bump (release.yml), issue + PR templates
 ```
 
 ## How it works

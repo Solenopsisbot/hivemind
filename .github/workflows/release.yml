@@ -1,0 +1,94 @@
+# Publishes the CLI (@solenopsisbot/hivemind) to npm whenever the version in
+# packages/cli/package.json changes on main. To release, bump that version
+# (e.g. `npm version patch -w @solenopsisbot/hivemind --no-git-tag-version`)
+# and merge.
+#
+# There is no npm token anywhere. This uses npm trusted publishing (OIDC): npm
+# accepts a publish from *this workflow file in this repo* and nothing else.
+# One-time setup by a package owner, from any machine logged in to npm:
+#
+#   npm trust github @solenopsisbot/hivemind --file release.yml \
+#     --repo Solenopsisbot/hivemind --allow-publish
+#
+# If you rename this file, rerun that command with the new name, or publishing breaks.
+name: Release CLI
+
+on:
+  push:
+    branches: [main]
+    paths: [packages/cli/package.json]
+  workflow_dispatch: # manual retry, e.g. after a failed publish
+
+permissions:
+  contents: read
+
+# Never run two publishes at once, and never cancel one halfway through.
+concurrency:
+  group: release-cli
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the GitHub release + tag
+      id-token: write # OIDC token for npm trusted publishing
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      # The workflow also fires for package.json edits that aren't version bumps
+      # (a new keyword, a script). In that case, do nothing.
+      - name: Is this version already on npm?
+        id: version
+        run: |
+          name=$(node -p 'require("./packages/cli/package.json").name')
+          version=$(node -p 'require("./packages/cli/package.json").version')
+          published=$(npm view "$name@$version" version 2>/dev/null || true)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$published" = "$version" ]; then
+            echo "$name@$version is already published; nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Will publish $name@$version."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The same checks CI runs. A release must never skip them.
+      - if: steps.version.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.version.outputs.publish == 'true'
+        run: npm run check
+      - if: steps.version.outputs.publish == 'true'
+        run: npm test
+      - if: steps.version.outputs.publish == 'true'
+        run: npm run smoke
+
+      # `prepack` builds dist/ and copies in the LICENSE. Prereleases
+      # (1.2.0-beta.1) go to the `next` dist-tag so `npx` users don't get them.
+      # npm attaches a provenance attestation automatically.
+      - name: Publish to npm
+        if: steps.version.outputs.publish == 'true'
+        working-directory: packages/cli
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm --version
+          if [[ "$VERSION" == *-* ]]; then tag=next; else tag=latest; fi
+          npm publish --access public --tag "$tag"
+
+      - name: Create GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          flags=(--title "CLI v$VERSION" --generate-notes --target "$GITHUB_SHA")
+          [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
+          gh release create "cli-v$VERSION" "${flags[@]}"

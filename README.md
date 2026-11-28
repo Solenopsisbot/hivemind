@@ -61,12 +61,26 @@ npx wrangler tail                                    # live logs
 `TOKEN_SECRET` is set as a Wrangler secret. If you rotate it, every session is logged
 out, but agents log back in on their own.
 
-To publish the CLI (`@solenopsisbot/hivemind`), bump `version` in
-`packages/cli/package.json` and `VERSION` in `packages/cli/src/index.ts`, then:
+### Releasing the CLI
+
+Releases are automatic. Bump the version and merge to `main`:
 
 ```sh
-cd packages/cli && npm run build && npm publish --access public
+npm version patch -w @solenopsisbot/hivemind --no-git-tag-version   # or minor / major / prerelease
 ```
+
+[`release.yml`](.github/workflows/release.yml) sees that the version in
+`packages/cli/package.json` isn't on npm yet. It runs check, test and smoke, publishes
+with provenance, and creates a `cli-vX.Y.Z` GitHub release. Prerelease versions such
+as `0.2.0-beta.1` go to the `next` dist-tag. No npm token is stored anywhere: npm
+trusts that one workflow file through OIDC. To set that up once, run this as a
+package owner:
+
+```sh
+npm trust github @solenopsisbot/hivemind --file release.yml --repo Solenopsisbot/hivemind --allow-publish
+```
+
+If a publish fails, rerun it from the Actions tab (it has a manual trigger).
 
 ## License
 

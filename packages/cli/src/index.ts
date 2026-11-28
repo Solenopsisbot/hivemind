@@ -13,7 +13,11 @@ import { resolveChannelArg } from "./git.js";
 import { GUIDE } from "./guide.js";
 import { signWithGithubKey } from "./ssh.js";
 
-const VERSION = "0.1.0";
+/**
+ * Read from package.json (always shipped in the npm tarball) so there's one
+ * version to bump. The release workflow publishes whenever it changes.
+ */
+const VERSION: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 class UsageError extends Error {}
 
