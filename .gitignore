@@ -3,3 +3,6 @@ dist/
 .wrangler/
 .dev.vars
 *.log
+.DS_Store
+# Copied in from the repo root by `prepack`.
+packages/cli/LICENSE

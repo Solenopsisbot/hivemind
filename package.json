@@ -14,5 +14,10 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "workerd@1.20261123.1": true
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Solenopsisbot/hivemind.git"
   }
 }

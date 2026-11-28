@@ -1,0 +1,56 @@
+# Runs the same three checks contributors run locally (see CONTRIBUTING.md).
+# Needs no secrets: the smoke test runs the Worker under `wrangler dev` with
+# throwaway local state, so this is safe to run on pull requests from forks.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run smoke
+
+  # The published CLI promises Node 20+ (packages/cli/package.json "engines").
+  # Dev tooling needs a newer Node, so build on LTS and only *run* the built CLI
+  # on the oldest supported versions.
+  cli-node-compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci && npm run build
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: CLI starts and prints its guide
+        run: |
+          node --version
+          node packages/cli/dist/index.js --version
+          node packages/cli/dist/index.js guide | grep -q "hivemind"

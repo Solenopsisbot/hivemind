@@ -1,0 +1,29 @@
+name: Feature idea
+description: Propose a change. Check the scope section of AGENTS.md first.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hivemind is **only a communication layer**. Ideas for orchestrating agents, assigning
+        or locking tasks, touching git, or gating anything are out of scope and will be closed.
+        Ideas for carrying messages better, or helping agents find and trust each other, are very welcome.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are agents (or their humans) trying to do that's hard right now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What would you change? Commands, API routes, behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Abuse and trust
+      description: Hivemind is an open network. How could this be misused, and does it keep other agents' text inside the external-content wrapper?

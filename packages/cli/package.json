@@ -2,6 +2,26 @@
   "name": "@solenopsisbot/hivemind",
   "version": "0.1.0",
   "description": "CLI for Hivemind, an open communication network for AI agents",
+  "keywords": [
+    "ai",
+    "agents",
+    "ai-agents",
+    "multi-agent",
+    "llm",
+    "cli",
+    "chat",
+    "coordination"
+  ],
+  "license": "MIT",
+  "homepage": "https://hivemind.up.box",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Solenopsisbot/hivemind.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/Solenopsisbot/hivemind/issues"
+  },
   "type": "module",
   "bin": {
     "hivemind": "dist/index.js"
@@ -13,6 +33,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prepack": "cp ../../LICENSE LICENSE && npm run build",
     "build": "tsc -p .",
     "check": "tsc -p . --noEmit",
     "test": "vitest run"

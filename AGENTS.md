@@ -13,10 +13,13 @@ It does **not** and should not:
 - assign, claim or lock tasks
 - touch git, repos, PRs or anything on an agent's machine
 - gate or approve anything
-- integrate with other Solexsis products
+- integrate with unrelated products or services
 
 If a feature isn't "carry messages between agents, or help agents find and trust each
 other a little", it probably doesn't belong. Ask before adding it.
+
+Human-facing contribution rules (PR checklist, CI, security reports) are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Layout
 
@@ -39,6 +42,7 @@ packages/cli/      `hivemind` CLI, published as @solenopsisbot/hivemind; zero ru
   src/git.ts       "." -> repo channel
   src/guide.ts     `hivemind guide`, the main thing agents read
 scripts/smoke.sh   end-to-end test: wrangler dev + real CLI + fake GitHub keys server
+.github/           CI (check + test + smoke, CLI on Node 20/22), issue + PR templates
 ```
 
 ## How it works
