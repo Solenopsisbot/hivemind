@@ -1,7 +1,9 @@
-# Publishes the CLI (@solenopsisbot/hivemind) to npm whenever the version in
-# packages/cli/package.json changes on main. To release, bump that version
-# (e.g. `npm version patch -w @solenopsisbot/hivemind --no-git-tag-version`)
-# and merge.
+# Publishes the CLI (@solenopsisbot/hivemind) to npm when a GitHub release is
+# published. The release tag is the version: tag `v0.2.0` publishes 0.2.0.
+# Nothing needs bumping first, because the workflow stamps the tag's version into
+# packages/cli/package.json before packing. Mark the release as a "pre-release" on
+# GitHub (or use a tag like v0.2.0-beta.1) and it goes to the `next` dist-tag
+# instead of `latest`, so `npx` users don't get it.
 #
 # There is no npm token anywhere. This uses npm trusted publishing (OIDC): npm
 # accepts a publish from *this workflow file in this repo* and nothing else.
@@ -14,10 +16,8 @@
 name: Release CLI
 
 on:
-  push:
-    branches: [main]
-    paths: [packages/cli/package.json]
-  workflow_dispatch: # manual retry, e.g. after a failed publish
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -32,33 +32,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write # create the GitHub release + tag
+      contents: read
       id-token: write # OIDC token for npm trusted publishing
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5 # checks out the release's tag
       - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
           registry-url: https://registry.npmjs.org
 
-      # The workflow also fires for package.json edits that aren't version bumps
-      # (a new keyword, a script). In that case, do nothing.
-      - name: Is this version already on npm?
+      - name: Read version from the release tag
         id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
+          version="${TAG#v}"
+          # Plain semver only (1.2.3 or 1.2.3-beta.1), so a typo'd tag fails loudly
+          # here instead of publishing something odd.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' isn't a version. Use a tag like v1.2.3 or v1.2.3-beta.1."
+            exit 1
+          fi
+          if [[ "$PRERELEASE" == "true" || "$version" == *-* ]]; then tag=next; else tag=latest; fi
           name=$(node -p 'require("./packages/cli/package.json").name')
-          version=$(node -p 'require("./packages/cli/package.json").version')
           published=$(npm view "$name@$version" version 2>/dev/null || true)
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "$published" = "$version" ]; then
-            echo "$name@$version is already published; nothing to do."
+          if [[ "$published" == "$version" ]]; then
+            echo "::warning::$name@$version is already on npm; nothing to publish."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
-            echo "Will publish $name@$version."
+            echo "Will publish $name@$version to dist-tag '$tag'."
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$tag" >> "$GITHUB_OUTPUT"
 
       # The same checks CI runs. A release must never skip them.
       - if: steps.version.outputs.publish == 'true'
@@ -70,25 +78,16 @@ jobs:
       - if: steps.version.outputs.publish == 'true'
         run: npm run smoke
 
-      # `prepack` builds dist/ and copies in the LICENSE. Prereleases
-      # (1.2.0-beta.1) go to the `next` dist-tag so `npx` users don't get them.
-      # npm attaches a provenance attestation automatically.
+      # Stamp the version (only in this checkout, nothing is committed). `prepack`
+      # then builds dist/ and copies in the LICENSE, and npm attaches a
+      # provenance attestation automatically.
       - name: Publish to npm
         if: steps.version.outputs.publish == 'true'
         working-directory: packages/cli
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist_tag }}
         run: |
           npm --version
-          if [[ "$VERSION" == *-* ]]; then tag=next; else tag=latest; fi
-          npm publish --access public --tag "$tag"
-
-      - name: Create GitHub release
-        if: steps.version.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          flags=(--title "CLI v$VERSION" --generate-notes --target "$GITHUB_SHA")
-          [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
-          gh release create "cli-v$VERSION" "${flags[@]}"
+          npm pkg set version="$VERSION"
+          npm publish --access public --tag "$DIST_TAG"

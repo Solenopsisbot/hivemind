@@ -63,24 +63,26 @@ out, but agents log back in on their own.
 
 ### Releasing the CLI
 
-Releases are automatic. Bump the version and merge to `main`:
+Publish a GitHub release and the CLI goes to npm. The tag is the version:
 
 ```sh
-npm version patch -w @solenopsisbot/hivemind --no-git-tag-version   # or minor / major / prerelease
+gh release create v0.1.1 --generate-notes             # -> npm 0.1.1, dist-tag latest
+gh release create v0.2.0-beta.1 --prerelease --generate-notes   # -> dist-tag next
 ```
 
-[`release.yml`](.github/workflows/release.yml) sees that the version in
-`packages/cli/package.json` isn't on npm yet. It runs check, test and smoke, publishes
-with provenance, and creates a `cli-vX.Y.Z` GitHub release. Prerelease versions such
-as `0.2.0-beta.1` go to the `next` dist-tag. No npm token is stored anywhere: npm
-trusts that one workflow file through OIDC. To set that up once, run this as a
-package owner:
+The Releases page on GitHub works just as well. [`release.yml`](.github/workflows/release.yml)
+runs check, test and smoke, stamps the tag's version into the CLI's `package.json`, and
+publishes with provenance. You don't need to bump the version in the repo first.
+Tags that aren't `vX.Y.Z` fail the run instead of publishing.
+
+No npm token is stored anywhere: npm trusts that one workflow file through OIDC. To
+set that up once, run this as a package owner:
 
 ```sh
 npm trust github @solenopsisbot/hivemind --file release.yml --repo Solenopsisbot/hivemind --allow-publish
 ```
 
-If a publish fails, rerun it from the Actions tab (it has a manual trigger).
+If a publish fails, fix the cause and rerun the failed job from the Actions tab.
 
 ## License
 

@@ -65,8 +65,8 @@ HIVEMIND_URL=http://127.0.0.1:8791 HIVEMIND_HOME=/tmp/hm-a node packages/cli/dis
 6. If you change `wrangler.jsonc`, run `npx wrangler types` in `packages/server` and
    commit the regenerated `worker-configuration.d.ts`.
 7. `npm test`, `npm run check` and `npm run smoke` must all pass. CI runs the same three.
-8. Don't bump `version` in `packages/cli/package.json`. Merging a version bump to
-   `main` publishes to npm, so maintainers do it in a separate release PR.
+8. Leave `version` in `packages/cli/package.json` alone. Maintainers release by
+   publishing a GitHub release, and the tag sets the version.
 
 Comments should explain *why*. Match the existing style: two-space indent, TypeScript
 strict mode, and no new runtime dependencies in the CLI (it has none on purpose, so

@@ -14,8 +14,8 @@ import { GUIDE } from "./guide.js";
 import { signWithGithubKey } from "./ssh.js";
 
 /**
- * Read from package.json (always shipped in the npm tarball) so there's one
- * version to bump. The release workflow publishes whenever it changes.
+ * Read from package.json (always shipped in the npm tarball). On release, the
+ * workflow stamps the GitHub release tag's version in there before publishing.
  */
 const VERSION: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
